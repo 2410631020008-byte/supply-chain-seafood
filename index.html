@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Supply Chain Seafood</title>
+</head>
+<body>
+
+<h2>Blockchain Supply Chain Seafood</h2>
+
+<input id="produk" placeholder="Produk (Udang/Ikan)"><br><br>
+<input id="asal" placeholder="Asal (Nelayan mana)"><br><br>
+<input id="lokasi" placeholder="Lokasi sekarang"><br><br>
+<input id="status" placeholder="Status (ditangkap/dikirim/dimasak)"><br><br>
+<input id="suhu" placeholder="Suhu (°C)"><br><br>
+
+<button onclick="kirim()">Tambah Data</button>
+
+<p id="hasil"></p>
+
+<h3>Data Blockchain</h3>
+<div id="blockchain"></div>
+
+<script>
+let prevHash = "0";
+let id = 1;
+let blockchain = [];
+
+function buatHash(data){
+  return data + Date.now();
+}
+
+function tampilkanBlockchain() {
+  let container = document.getElementById("blockchain");
+  container.innerHTML = "";
+
+  blockchain.forEach((blok, index) => {
+    container.innerHTML += `
+      <div style="border:2px solid #333; margin:10px; padding:10px; border-radius:10px;">
+        <b>Blok ${index + 1}</b><br>
+        Produk: ${blok.produk}<br>
+        Asal: ${blok.asal}<br>
+        Lokasi: ${blok.lokasi}<br>
+        Status: ${blok.status}<br>
+        Suhu: ${blok.suhu}<br>
+        PrevHash: ${blok.prevHash}<br>
+        Hash: ${blok.hash}
+      </div>
+    `;
+  });
+}
+
+function kirim(){
+  let produk = document.getElementById("produk").value;
+  let asal = document.getElementById("asal").value;
+  let lokasi = document.getElementById("lokasi").value;
+  let status = document.getElementById("status").value;
+  let suhu = document.getElementById("suhu").value;
+
+  if (!produk || !asal || !lokasi || !status || !suhu) {
+    alert("❌ Semua field harus diisi!");
+    return;
+  }
+
+  let hash = buatHash(produk + asal + lokasi + status + suhu);
+
+  let data = {
+    id: id++,
+    waktu: new Date().toLocaleString(),
+    produk: produk,
+    asal: asal,
+    lokasi: lokasi,
+    status: status,
+    suhu: suhu,
+    prevHash: prevHash,
+    hash: hash
+  };
+
+  fetch("https://script.google.com/macros/s/AKfycbxkQVc96j6LL1POUFvB2g4lqMyENppueBtf5226NOa6-ihXuDIpmQcZScQehugFNcp5MA/exec", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify(data)
+  })
+  .then(res => res.json())
+  .then(res => {
+    if (res.success) {
+      document.getElementById("hasil").innerText = "✅ " + res.message;
+
+      prevHash = hash;
+
+      blockchain.push(data);
+      tampilkanBlockchain();
+
+    } else {
+      document.getElementById("hasil").innerText = "❌ " + res.message;
+    }
+  })
+  .catch(err => {
+    console.error(err);
+    document.getElementById("hasil").innerText = "❌ Gagal koneksi ke server";
+  });
+}
+</script>
+
+</body>
+</html>
